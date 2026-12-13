@@ -1,5 +1,8 @@
+# Dependensi dasar: pembangun tabel, verifikasi nilai, figur
 numpy==2.2.6
 pandas==2.3.3
 scipy==1.15.3
 scikit-learn==1.6.0
 matplotlib==3.8.4
+Pillow==10.3.0
+# Eksperimen penuh (PyTorch, Captum, pytorch-grad-cam): lihat colab/requirements.txt

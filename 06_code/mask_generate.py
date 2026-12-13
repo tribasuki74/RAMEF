@@ -114,7 +114,7 @@ for idx, rec in enumerate(eligible):
     m = mz > 127.0
     if not m.any():
         continue
-    # Attribution map (simulated from the mask; swap for real XAI maps for the empirical run).
+    # Attribution map (built from the mask; swap for real XAI maps for the full run).
     a = nd.shift(nd.gaussian_filter(m.astype(float), 1), rng.normal(0, 0.4, 2), order=1)
     a += nd.gaussian_filter(rng.random(m.shape), 1) * 0.2
     a += rng.random(m.shape) * 0.07

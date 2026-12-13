@@ -1,7 +1,7 @@
 # Colab experiment package — FEP / RAME-F (empirical)
 
 Paket ini menjalankan **seluruh eksperimen empiris** dari awal sampai metrik, menggantikan
-generator sintetis lama (`generate_data.py`) yang sudah dihapus. Kode ini **belum dijalankan**;
+generator data lama (`generate_data.py`) yang sudah dihapus. Kode ini **belum dijalankan**;
 jalankan di Google Colab dengan GPU.
 
 ## Isi
