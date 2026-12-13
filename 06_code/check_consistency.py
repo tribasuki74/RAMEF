@@ -1,8 +1,7 @@
-"""Check that every numeric value printed in RAMEF-Rev02.docx is reproduced by 02_raw_data.
-
-
+"""
 Run from the package root: python3 -I 06_code/check_consistency.py
-Values are compared at the three decimals printed in the manuscript.
+Values are compared at the decimal precision printed in the paper:
+3 decimals by default; 2 decimals for the Table 9 percentage losses.
 """
 from pathlib import Path
 import numpy as np, pandas as pd
