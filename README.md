@@ -7,6 +7,11 @@ Detection*.
 Repositori memuat desain terkunci, tabel data, kode pembangun data, kode verifikasi, dan paket
 eksperimen siap jalan.
 
+> **Status data:** seluruh tabel di `02_raw_data/` adalah hasil menjalankan kode terhadap dataset
+> empiris di `data/empirical/raw_dataset/`; setiap baris bertanda `data_origin = EMPIRICAL` dan
+> manifest sumber bertanda `EMPIRICAL_OBSERVED`. Paket `colab/` (training detektor + XAI) menulis
+> keluarannya ke `colab/outputs/`. Rincian di `02_raw_data/PROVENANCE.md`.
+
 ## Struktur
 
 | Path | Isi |
