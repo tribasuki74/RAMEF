@@ -9,7 +9,7 @@ generator data lama (`generate_data.py`) yang sudah dihapus. Jalankan di Google 
 ## Isi
 
 ```
-colab/
+07_colab/
 ├── main.py             # entry point: train → XAI → metrik → perturbasi
 ├── requirements.txt    # dependensi
 └── src/
@@ -27,15 +27,15 @@ colab/
 Upload data empiris ke Drive lalu mount di Colab:
 
 1. Mount Drive: `from google.colab import drive; drive.mount('/content/drive')`
-2. Pastikan folder `data/empirical/raw_dataset/` (gambar 4 dataset + `dataset_manifest.csv`
-   + mask) tersedia. Default `DATA_DIR` mengarah ke `../data/empirical/raw_dataset` relatif
-   terhadap `src/`, jadi letakkan paket `colab/` di dalam repo `RAMEF_Revision_Package/`
+2. Pastikan folder `08_data/empirical/raw_dataset/` (gambar 4 dataset + `dataset_manifest.csv`
+   + mask) tersedia. Default `DATA_DIR` mengarah ke `../08_data/empirical/raw_dataset` relatif
+   terhadap `src/`, jadi letakkan paket `07_colab/` di dalam repo `RAMEF_Revision_Package/`
    atau override dengan `--data`.
 
 ## Install
 
 ```bash
-cd colab
+cd 07_colab
 pip install -r requirements.txt
 ```
 

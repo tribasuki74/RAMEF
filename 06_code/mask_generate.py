@@ -97,7 +97,7 @@ CMP=[('arithmetic',np.mean),('geometric',geom),('harmonic',harmonic),('blend',bl
 # Load the empirical manifest — all four datasets (Columbia, CoMoFoD, CASIA v2.0, FaceForensics++).
 # Every eligible tampered sample already maps an image and a real reference mask in the manifest.
 import csv
-RAW = ROOT / 'data' / 'empirical' / 'raw_dataset'
+RAW = ROOT / '08_data' / 'empirical' / 'raw_dataset'
 MANIFEST = RAW / 'dataset_manifest.csv'
 IMG_EXT = {'.jpg', '.jpeg', '.png', '.bmp', '.tif', '.tiff'}
 MAP_SIZE = (256, 256)  # canonical size so all masks/maps share one shape for arrays.npz

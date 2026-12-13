@@ -35,5 +35,5 @@ RAME_GRID = [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50,
 
 # Paths — override with --data / --out on the command line.
 ROOT = Path(__file__).resolve().parents[2]           # repo root (RAMEF_Revision_Package)
-DATA_DIR = ROOT / "data" / "empirical" / "raw_dataset"
+DATA_DIR = ROOT / "08_data" / "empirical" / "raw_dataset"
 OUT_DIR = ROOT / "02_raw_data"
