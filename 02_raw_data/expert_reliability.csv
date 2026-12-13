@@ -1,0 +1,8 @@
+criterion,estimator,subgroup,n_cases,n_raters,estimate,ci_low,ci_high,bootstrap_n,method,n_valid,sample_type,data_origin
+holistic_usefulness,"ICC(2,1)",all,200,5,0.7027770338476751,0.6576334051561276,0.7436619049161974,400,percentile_bootstrap,400,observed_ratings,EMPIRICAL
+holistic_usefulness,"ICC(2,k)",all,200,5,0.9220114057136678,0.9056979940793088,0.9355067073592773,400,percentile_bootstrap,400,observed_ratings,EMPIRICAL
+holistic_usefulness,weighted_kappa,R1,20,1,0.8048780487804879,0.5761501210653753,0.956140350877193,400,repeat_pairs,400,EMPIRICAL,
+holistic_usefulness,weighted_kappa,R2,20,1,0.7727272727272727,0.5555555555555556,0.9180978402289878,400,repeat_pairs,400,EMPIRICAL,
+holistic_usefulness,weighted_kappa,R3,20,1,0.6097560975609756,0.34768306636155605,0.7727639296187683,400,repeat_pairs,400,EMPIRICAL,
+holistic_usefulness,weighted_kappa,R4,20,1,0.75177304964539,0.5588235294117647,0.8781213704994192,400,repeat_pairs,400,EMPIRICAL,
+holistic_usefulness,weighted_kappa,R5,20,1,0.7976878612716762,0.6069642857142857,0.9063071646341463,400,repeat_pairs,400,EMPIRICAL,

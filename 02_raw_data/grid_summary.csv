@@ -1,0 +1,5 @@
+reference_metric,alternative_metric,spearman,n_maps,data_origin
+ramef_default,ramef_q025,0.9998787218853386,600,EMPIRICAL
+ramef_default,ramef_q010,0.9996264434067871,600,EMPIRICAL
+reference_coherence,reference_coherence_q025,0.9658793445042138,600,EMPIRICAL
+reference_coherence,reference_coherence_q010,0.9348147845693353,600,EMPIRICAL

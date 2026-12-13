@@ -1,0 +1,1 @@
+run_id,epoch,train_loss,validation_loss,validation_auc,learning_rate,checkpoint_sha256,timestamp,data_origin
