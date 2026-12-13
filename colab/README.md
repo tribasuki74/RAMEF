@@ -1,0 +1,66 @@
+# Colab experiment package — FEP / RAME-F (empirical)
+
+Paket ini menjalankan **seluruh eksperimen empiris** dari awal sampai metrik, menggantikan
+generator sintetis lama (`generate_data.py`) yang sudah dihapus. Kode ini **belum dijalankan**;
+jalankan di Google Colab dengan GPU.
+
+## Isi
+
+```
+colab/
+├── main.py             # entry point: train → XAI → metrik → perturbasi
+├── requirements.txt    # dependensi
+└── src/
+    ├── config.py       # seed, hyperparameter, jalur data
+    ├── data.py         # baca manifest + aset (gambar & mask)
+    ├── model.py        # ConvNeXt-Tiny: dataset, training, evaluasi
+    ├── xai.py          # Grad-CAM, Grad-CAM++, IG, LayerCAM, Score-CAM
+    ├── metrics.py      # FEF proxy + RAME-F
+    ├── perturbation.py # deletion / insertion
+    └── analyze.py      # bootstrap, ICC, kappa, Spearman
+```
+
+## Persiapan data
+
+Upload data empiris ke Drive lalu mount di Colab:
+
+1. Mount Drive: `from google.colab import drive; drive.mount('/content/drive')`
+2. Pastikan folder `data/empirical/raw_dataset/` (gambar 4 dataset + `dataset_manifest.csv`
+   + mask) tersedia. Default `DATA_DIR` mengarah ke `../data/empirical/raw_dataset` relatif
+   terhadap `src/`, jadi letakkan paket `colab/` di dalam repo `RAMEF_Revision_Package/`
+   atau override dengan `--data`.
+
+## Install
+
+```bash
+cd colab
+pip install -r requirements.txt
+```
+
+## Jalankan
+
+```bash
+# uji cepat (1 seed, 10 sampel)
+python main.py --device cuda --seeds 42 --limit 10
+
+# penuh: 5 seed, semua sampel test
+python main.py --device cuda --seeds 42 123 2024 3407 7777
+```
+
+Output ditulis ke `colab/outputs/` (bukan `02_raw_data/`), jadi CSV lama tidak tersentuh:
+
+- `detector_runs.csv`
+- `explanation_maps.csv`
+- `per_map_metrics.csv`
+- `perturbation_curves.json`
+
+## Catatan reproducibility
+
+- Detector: ConvNeXt-Tiny, ImageNet init, 224×224, BCE, AdamW, 50 epoch, early stop 8.
+- XAI: 5 metode pada logit manipulasi; IG signed 50 langkah baseline nol; CAM di grid 7×7.
+- Metrik: FEP proxy pada ambang 0.4 dan RAME-F pada grid 0.05–0.95 (lihat `src/metrics.py`).
+- Analisis statistik (`src/analyze.py`) disiapkan untuk bootstrap berstrata `source_group_id`,
+  ICC(2,1)/ICC(2,k), quadratic weighted kappa, dan Spearman — dipanggil setelah `main.py`
+  menghasilkan tabel metrik.
+- Studi pakar (RQ4) memerlukan consent & rekrutmen terpisah; tabel human sengaja tidak
+  di-generate oleh kode ini.
