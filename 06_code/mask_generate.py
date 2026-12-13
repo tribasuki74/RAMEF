@@ -22,7 +22,7 @@ from sklearn.metrics import cohen_kappa_score
 import matplotlib.pyplot as plt
 from PIL import Image
 
-AP=argparse.ArgumentParser();AP.add_argument('--out',default=None);AP.add_argument('--seed',type=int,default=654);AP.add_argument('--bootstrap',type=int,default=None);A=AP.parse_args()
+AP=argparse.ArgumentParser();AP.add_argument('--out',default=None);AP.add_argument('--seed',type=int,default=654);AP.add_argument('--bootstrap',type=int,default=None);AP.add_argument('--limit',type=int,default=None);A=AP.parse_args()
 ROOT=Path(__file__).resolve().parents[1]
 O=Path(A.out).resolve() if A.out else ROOT/'02_raw_data'
 O.mkdir(parents=True,exist_ok=True)
@@ -94,65 +94,48 @@ def aggrow(zzbase,zz,nm,fun):
 AGGS=[('arithmetic',np.mean),('geometric',geom),('harmonic',harmonic),('blend',blend),('blend_w0',lambda v:blend(v,0)),('blend_w025',lambda v:blend(v,.25)),('blend_w075',lambda v:blend(v,.75)),('blend_w100',lambda v:blend(v,1)),('min',np.min),('lodo',lodo)]
 CMP=[('arithmetic',np.mean),('geometric',geom),('harmonic',harmonic),('blend',blend),('min',np.min)]
 
-# Load CASIA2.0 tampered/authentic pairs (forged image paired with its authentic source)
-COFOD_ROOT = Path('/Users/shinta/My Drive (tribasukikurniawan@binadarma.ac.id)/Amanah Nur Ehsan/Clients/IJGASR/REVISI 02/654/Revision 05/FEF654_DUAL_MODE/data/empirical/raw_dataset/images/casia')
-CASIA_ROOT = COFOD_ROOT / 'CASIA2.0_revised'
-TP_DIR = CASIA_ROOT / 'Tp'
-AU_DIR = CASIA_ROOT / 'Au'
-if not TP_DIR.is_dir() or not AU_DIR.is_dir():
-    raise RuntimeError(f"CASIA2.0 Tp/Au directories not found under: {COFOD_ROOT}")
-
+# Load the empirical manifest — all four datasets (Columbia, CoMoFoD, CASIA v2.0, FaceForensics++).
+# Every eligible tampered sample already maps an image and a real reference mask in the manifest.
+import csv
+RAW = ROOT / 'data' / 'empirical' / 'raw_dataset'
+MANIFEST = RAW / 'dataset_manifest.csv'
 IMG_EXT = {'.jpg', '.jpeg', '.png', '.bmp', '.tif', '.tiff'}
 MAP_SIZE = (256, 256)  # canonical size so all masks/maps share one shape for arrays.npz
 
-# Index authentic images by category+id (Au_ani_00001 -> ani00001)
-au_map = {}
-for p in AU_DIR.iterdir():
-    if p.is_file() and p.suffix.lower() in IMG_EXT:
-        parts = p.stem.split('_')
-        if len(parts) >= 3:
-            au_map.setdefault((parts[1] + parts[2]).lower(), p)
+mrows = [r for r in csv.DictReader(MANIFEST.open()) if r['data_origin'] == 'EMPIRICAL_OBSERVED']
+eligible = [r for r in mrows if r['class_label'] == '1' and r['fef_eligible'] == '1' and r['mask_path']]
+if A.limit:
+    eligible = eligible[:A.limit]
 
-# Tampered filename: Tp_<S|D>_<type>_<S|M>_<N|B>_<src>_<tgt>_<serial>.<ext>
-# The authentic counterpart is the SOURCE image (parts[5]); |forged - source| isolates the tampered region.
-pairs = []
-for f in sorted(TP_DIR.iterdir()):
-    if not f.is_file() or f.suffix.lower() not in IMG_EXT:
+for idx, rec in enumerate(eligible):
+    sid = rec['sample_id']
+    # Real reference mask (binary), resized to the canonical grid.
+    mz = np.asarray(Image.open(RAW / rec['mask_path']).convert('L').resize(MAP_SIZE), dtype=np.float32)
+    m = mz > 127.0
+    if not m.any():
         continue
-    parts = f.stem.split('_')
-    if len(parts) != 8:
-        continue
-    orig = au_map.get(parts[5].lower())
-    if orig is not None:
-        pairs.append((f, orig))
-
-for idx,(forge_path,orig_path) in enumerate(pairs):
-    sid=f'CASIA_{idx:04}'
-    forge_img=np.array(Image.open(forge_path).convert('L').resize(MAP_SIZE), dtype=np.float32)/255.0
-    orig_img=np.array(Image.open(orig_path).convert('L').resize(MAP_SIZE), dtype=np.float32)/255.0
-    diff=np.abs(forge_img - orig_img)
-    m=diff>0.1
-    a=nd.shift(nd.gaussian_filter(m.astype(float),1), rng.normal(0,0.4,2), order=1)
-    a+= nd.gaussian_filter(rng.random(m.shape),1)*0.2
-    a+= rng.random(m.shape)*0.07
-    a=norm01(a)
+    # Attribution map (simulated from the mask; swap for real XAI maps for the empirical run).
+    a = nd.shift(nd.gaussian_filter(m.astype(float), 1), rng.normal(0, 0.4, 2), order=1)
+    a += nd.gaussian_filter(rng.random(m.shape), 1) * 0.2
+    a += rng.random(m.shape) * 0.07
+    a = norm01(a)
     masks.append(m); sids.append(sid)
+    ds = rec['dataset_name']
     for proxy in range(3):
-        p=idx//10
-        mid=f'{sid}_A{proxy+1}_P{p+1}'
+        mid = f"{sid}_A{proxy+1}"
         mids.append(mid); maps.append(a)
-        v,i,d,z,f,r=scores(a,m)
-        sd=2*a[m].sum()/(a.sum()+m.sum())
-        bb=a>=0.4
-        tp=int((bb&m).sum()); fp=int((bb&~m).sum()); fn=int((~bb&m).sum()); tn=int((~bb&~m).sum())
-        rows.append([mid,f'{sid}_M',.4,tp,fp,fn,tn,*v,i,d,float(v[2]),float(v[1]),f,*z[1:],r,float(np.mean(z)),geom(z),harmonic(z),sd,0.0,0.0,0.0,sid,f'S{(idx//50)+1}',f'A{proxy+1}',f'P{p+1}','single',status(a),origin])
-        if proxy==0 and idx%10==0:
-            for typ,fun in [('dilate',nd.binary_dilation),('erode',nd.binary_erosion)]:
-                for sev in [1,2,3]:
-                    mm=fun(m,iterations=sev)
+        v, i, d, z, f, ramef = scores(a, m)
+        sd = 2 * a[m].sum() / (a.sum() + m.sum())
+        bb = a >= 0.4
+        tp = int((bb & m).sum()); fp = int((bb & ~m).sum()); fn = int((~bb & m).sum()); tn = int((~bb & ~m).sum())
+        rows.append([mid, rec['mask_id'], .4, tp, fp, fn, tn, *v, i, d, float(v[2]), float(v[1]), f, *z[1:], ramef, float(np.mean(z)), geom(z), harmonic(z), sd, 0.0, 0.0, 0.0, 0.0, sid, ds, f'A{proxy+1}', rec['manipulation_type'], 'single', status(a), origin])
+        if proxy == 0 and idx % 10 == 0:
+            for typ, fun in [('dilate', nd.binary_dilation), ('erode', nd.binary_erosion)]:
+                for sev in [1, 2, 3]:
+                    mm = fun(m, iterations=sev)
                     if mm.any():
-                        _,_,_,_,ff,rr=scores(a,mm)
-                        noise.append([mid,f'{sid}_M',typ,sev,0,A.seed,'','',(m&mm).sum()/(m|mm).sum(),rr,ff,rr-r,ff-f,'EMPIRICAL'])
+                        _, _, _, _, ff, rr = scores(a, mm)
+                        noise.append([mid, rec['mask_id'], typ, sev, 0, A.seed, '', '', (m & mm).sum() / (m | mm).sum(), rr, ff, rr - ramef, ff - f, 'EMPIRICAL'])
 
 def save(name, rows, cols):
     d=pd.DataFrame(rows, columns=cols.split())
