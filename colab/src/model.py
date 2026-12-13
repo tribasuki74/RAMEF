@@ -75,14 +75,15 @@ def two_logit_wrapper(model: nn.Module) -> nn.Module:
 
 
 @torch.no_grad()
-def evaluate(model: nn.Module, loader: DataLoader, device: torch.device):
+def evaluate(model: nn.Module, loader: DataLoader, device: torch.device, amp: bool = False):
     model.eval()
     ys, ps, loss, count = [], [], 0.0, 0
     for x, y, _ in loader:
         x = x.to(device)
         y = y.float().to(device)
-        z = model(x).flatten()
-        loss += nn.functional.binary_cross_entropy_with_logits(z, y, reduction="sum").item()
+        with torch.amp.autocast(device.type, enabled=amp):
+            z = model(x).flatten()
+            loss += nn.functional.binary_cross_entropy_with_logits(z, y, reduction="sum").item()
         count += len(y)
         ys.extend(y.cpu().tolist())
         ps.extend(torch.sigmoid(z).cpu().tolist())
@@ -90,12 +91,15 @@ def evaluate(model: nn.Module, loader: DataLoader, device: torch.device):
 
 
 @torch.no_grad()
-def infer(model: nn.Module, x: torch.Tensor) -> np.ndarray:
-    return torch.sigmoid(model(x).flatten()).detach().cpu().numpy()
+def infer(model: nn.Module, x: torch.Tensor, amp: bool = False) -> np.ndarray:
+    with torch.amp.autocast(x.device.type, enabled=amp):
+        z = model(x).flatten()
+    return torch.sigmoid(z).detach().cpu().numpy()
 
 
 def train_one_seed(rows: list[dict], data_dir: Path, device: torch.device, seed: int,
-                   out_dir: Path, epochs: int = config.MAX_EPOCHS) -> dict:
+                   out_dir: Path, epochs: int = config.MAX_EPOCHS, amp: bool = False,
+                   workers: int = config.NUM_WORKERS) -> dict:
     """Train for one seed and return the run record (checkpoint path, AUC, epochs)."""
     import random
 
@@ -115,10 +119,13 @@ def train_one_seed(rows: list[dict], data_dir: Path, device: torch.device, seed:
     model = build_model(device)
     opt = torch.optim.AdamW(model.parameters(), lr=config.LEARNING_RATE, weight_decay=config.WEIGHT_DECAY)
     sch = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
+    scaler = torch.amp.GradScaler(device.type, enabled=amp)
 
     loaders = {
         s: DataLoader(ManipulationDataset(rows, data_dir, s, train=(s == "train")),
-                      batch_size=config.BATCH_SIZE, shuffle=(s == "train"), num_workers=0,
+                      batch_size=config.BATCH_SIZE, shuffle=(s == "train"), num_workers=workers,
+                      pin_memory=(device.type == "cuda"),
+                      persistent_workers=workers > 0,
                       generator=torch.Generator().manual_seed(seed))
         for s in ("train", "validation", "test")
     }
@@ -133,12 +140,14 @@ def train_one_seed(rows: list[dict], data_dir: Path, device: torch.device, seed:
             x = x.to(device)
             y = y.float().to(device)
             opt.zero_grad(set_to_none=True)
-            loss = nn.functional.binary_cross_entropy_with_logits(model(x).flatten(), y)
-            loss.backward()
-            opt.step()
+            with torch.amp.autocast(device.type, enabled=amp):
+                loss = nn.functional.binary_cross_entropy_with_logits(model(x).flatten(), y)
+            scaler.scale(loss).backward()
+            scaler.step(opt)
+            scaler.update()
             loss_sum += loss.item() * len(y)
             n += len(y)
-        vl, auc = evaluate(model, loaders["validation"], device)
+        vl, auc = evaluate(model, loaders["validation"], device, amp=amp)
         if auc > best:
             best, chosen, stale = auc, epoch, 0
             torch.save(model.state_dict(), ckpt_path)

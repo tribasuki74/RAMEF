@@ -42,23 +42,28 @@ pip install -r requirements.txt
 ## Jalankan
 
 ```bash
-# uji cepat (1 seed, 10 sampel)
-python main.py --device cuda --seeds 42 --limit 10
+# uji cepat (1 seed, 10 sampel, 2 epoch)
+python main.py --device cuda --seeds 42 --limit 10 --epochs 2
 
-# penuh: 5 seed, semua sampel test
-python main.py --device cuda --seeds 42 123 2024 3407 7777
+# satu seed per sesi, keluaran ke Drive
+python main.py --device cuda --seeds 42 --out /content/drive/MyDrive/ramef_outputs
 ```
 
-Output ditulis ke `colab/outputs/` (bukan `02_raw_data/`), jadi CSV lama tidak tersentuh:
+Ulangi perintah terakhir untuk seed `123`, `2024`, `3407`, `7777`. AMP aktif otomatis di CUDA
+(`--no-amp` untuk mematikan). `--workers` mengatur proses pemuat data (default 4).
+
+Output ditulis ke `outputs/` (atau `--out`), di-flush setelah setiap seed, dan tidak menyentuh
+`02_raw_data/`:
 
 - `detector_runs.csv`
 - `explanation_maps.csv`
 - `per_map_metrics.csv`
 - `perturbation_curves.json`
+- `checkpoints/RUN_<seed>.pt`
 
 ## Catatan reproducibility
 
-- Detector: ConvNeXt-Tiny, ImageNet init, 224×224, BCE, AdamW, 50 epoch, early stop 8.
+- Detector: ConvNeXt-Tiny, ImageNet init, 224×224, BCE, AdamW, 50 epoch, early stop 8, AMP.
 - XAI: 5 metode pada logit manipulasi; IG signed 50 langkah baseline nol; CAM di grid 7×7.
 - Metrik: FEP proxy pada ambang 0.4 dan RAME-F pada grid 0.05–0.95 (lihat `src/metrics.py`).
 - Analisis statistik (`src/analyze.py`) disiapkan untuk bootstrap berstrata `source_group_id`,

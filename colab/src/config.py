@@ -24,6 +24,10 @@ IG_BASELINE = "zero_normalized"
 # Perturbation
 PERTURB_STEPS = 11                   # fractions 0.0 .. 1.0
 
+# Runtime
+NUM_WORKERS = 4                      # data loading workers; lower on a slow/CPU-only host
+USE_AMP = True                       # mixed precision on CUDA
+
 # FEP / RAME-F
 FEF_THRESHOLD = 0.4
 RAME_GRID = [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50,
